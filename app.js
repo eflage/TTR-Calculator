@@ -38,15 +38,15 @@ const finalRoundModal = new bootstrap.Modal(document.getElementById('finalRoundM
 // ==========================================
 // 2. ROUTER LIFECYCLE & STATE ROUTING
 //
-// This section contains the state routing engine. It looks for any existing active matches 
-// on startup. If none are found, it safely routes the user back to the "No Match In Progress" 
+// This section contains the state routing engine. It looks for any existing active games 
+// on startup. If none are found, it safely routes the user back to the "No Game In Progress" 
 // setup screen instead of crashing.
 // ==========================================
 async function init() {
-  // 1. Prioritize ongoing or tallying matches first
+  // 1. Prioritize ongoing or tallying games first
   let activeGame = await db.games.where('status').anyOf('active', 'end_game').last();
   
-  // 2. Fallback: If no live matches, check if the newest entry is completed
+  // 2. Fallback: If no live games, check if the newest entry is completed
   if (!activeGame) {
     const absoluteNewest = await db.games.orderBy('date').last();
     if (absoluteNewest && absoluteNewest.status === 'completed') {
@@ -61,7 +61,7 @@ async function init() {
   document.getElementById('noGameArea').classList.add('d-none');
   document.getElementById('lastRoundAlert').classList.add('d-none');
 
-  // If database contains zero matches, show the initialization splash screen
+  // If database contains zero games, show the initialization splash screen
   if (!activeGame) {
     document.getElementById('noGameArea').classList.remove('d-none');
     return;
@@ -482,7 +482,7 @@ async function renderMatchHistory() {
   completedGames.reverse();
 
   for (const game of completedGames) {
-    // Look up players associated with this specific match history entry
+    // Look up players associated with this specific game history entry
     const gamePlayers = await db.players.where('gameId').equals(game.id).toArray();
     gamePlayers.sort((a, b) => b.score - a.score);
 

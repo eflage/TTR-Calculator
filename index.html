@@ -31,7 +31,7 @@
       <div class="d-flex gap-2">
         <span class="badge bg-danger align-self-center d-none" id="lastRoundAlert">⚠️ FINAL ROUND!</span>
         <button class="btn btn-outline-info btn-sm ms-2" type="button" data-bs-toggle="offcanvas" data-bs-target="#historySidebar">📜 History</button>
-        <button class="btn btn-outline-light btn-sm" id="btnNewGame">New Match</button>
+        <button class="btn btn-outline-light btn-sm" id="btnNewGame">New Game</button>
         <button class="btn btn-outline-danger btn-sm" id="btnFactoryReset">Reset App</button>
       </div>
     </div>
@@ -90,13 +90,13 @@
       <div id="leaderboardArea" class="d-none text-center">
         <h2 class="mb-3 text-secondary">Final Standings</h2>
         <div class="list-group shadow-sm mb-4" id="leaderboardList"></div>
-        <button class="btn btn-primary btn-lg px-5" id="btnResetToNew">Start Next Match</button>
+        <button class="btn btn-primary btn-lg px-5" id="btnResetToNew">Start Next Game</button>
       </div>
 
       <!-- SCREEN 4: Uninitiated State Setup Landing Splash Area -->
       <div id="noGameArea" class="text-center py-5">
-        <h3 class="text-muted mb-3">No Match In Progress</h3>
-        <button class="btn btn-primary btn-lg px-5" id="btnStartSetup">Setup Match</button>
+        <h3 class="text-muted mb-3">No Game In Progress</h3>
+        <button class="btn btn-primary btn-lg px-5" id="btnStartSetup">Setup Game</button>
       </div>
 
     </div>
@@ -142,14 +142,14 @@
       </div>
     </div>
   </div>
-  <!-- Past Matches History Sidebar -->
+  <!-- Past Games History Sidebar -->
 <div class="offcanvas offcanvas-start bg-dark text-light" tabindex="-1" id="historySidebar" aria-labelledby="historySidebarLabel">
 <div class="offcanvas-header border-bottom border-secondary">
-    <h5 class="offcanvas-title fw-bold" id="historySidebarLabel">📜 Past Match Records</h5>
+    <h5 class="offcanvas-title fw-bold" id="historySidebarLabel">📜 Past Game Records</h5>
     <button type="button" class="btn-close btn-close-white text-reset" data-bs-dismiss="offcanvas" aria-label="Close"></button>
 </div>
 <div class="offcanvas-body p-3" id="historySidebarBody">
-    <!-- Past matches will be loaded here dynamically by JavaScript -->
+    <!-- Past games will be loaded here dynamically by JavaScript -->
 </div>
 </div>
 
