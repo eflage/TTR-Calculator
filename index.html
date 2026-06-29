@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ticket to Ride Ultimate Tracker</title>
+  <!-- Bootstrap 5 CSS CDN -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Dexie.js Core Engine CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/dexie@4.4.4/dist/dexie.min.js"></script>
+  <style>
+    .bg-player-red { background-color: #dc3545; color: white; }
+    .bg-player-yellow { background-color: #ffc107; color: black; }
+    .bg-player-black { background-color: #212529; color: white; }
+    .bg-player-blue { background-color: #0d6efd; color: white; }
+    .bg-player-green { background-color: #198754; color: white; }
+    .max-width-container { max-width: 600px; margin: 0 auto; }
+    .btn-route { min-height: 50px; font-weight: bold; }
+    .edit-name-btn { background: transparent; border: none; font-size: 0.9rem; padding: 2px 6px; border-radius: 4px; }
+    .bg-player-yellow .edit-name-btn { color: black; background: rgba(0,0,0,0.08); }
+    .edit-name-btn:hover { background: rgba(255,255,255,0.25); }
+    .bg-player-yellow .edit-name-btn:hover { background: rgba(0,0,0,0.15); }
+  </style>
+</head>
+<body class="bg-light vh-100 d-flex flex-column overflow-hidden">
+
+  <!-- Header Banner -->
+  <nav class="navbar navbar-dark bg-dark shadow-sm flex-shrink-0">
+    <div class="container-fluid max-width-container">
+      <span class="navbar-brand mb-0 h1">🚂 TTR Pro Tracker</span>
+      <div class="d-flex gap-2">
+        <span class="badge bg-danger align-self-center d-none" id="lastRoundAlert">⚠️ FINAL ROUND!</span>
+        <button class="btn btn-outline-info btn-sm ms-2" type="button" data-bs-toggle="offcanvas" data-bs-target="#historySidebar">📜 History</button>
+        <button class="btn btn-outline-light btn-sm" id="btnNewGame">New Match</button>
+        <button class="btn btn-outline-danger btn-sm" id="btnFactoryReset">Reset App</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Interactive Workflow Containers -->
+  <main class="flex-grow-1 overflow-y-auto p-3">
+    <div class="max-width-container">
+
+      <!-- SCREEN 1: Active Live Game Board -->
+      <div id="activeGameArea" class="d-none">
+        <div class="row g-2 mb-3" id="playersGrid"></div>
+
+        <!-- Route Calculator Deck Panel -->
+        <div class="card shadow-sm mb-3 d-none" id="scoringPanel">
+          <div class="card-header bg-secondary text-white fw-bold d-flex justify-content-between align-items-center">
+            <span>Route Tracker: <span id="selectedPlayerName">None</span></span>
+            <span class="badge bg-light text-dark" id="selectedPlayerTrains">45 Left</span>
+          </div>
+          <div class="card-body p-2">
+            <div class="row g-2 mb-2">
+              <div class="col-4"><button class="btn btn-outline-dark w-100 btn-route" data-length="1">1 Car (+1)</button></div>
+              <div class="col-4"><button class="btn btn-outline-dark w-100 btn-route" data-length="2">2 Cars (+2)</button></div>
+              <div class="col-4"><button class="btn btn-outline-dark w-100 btn-route" data-length="3">3 Cars (+4)</button></div>
+              <div class="col-4"><button class="btn btn-outline-dark w-100 btn-route" data-length="4">4 Cars (+7)</button></div>
+              <div class="col-4"><button class="btn btn-outline-dark w-100 btn-route" data-length="5">5 Cars (+10)</button></div>
+              <div class="col-4"><button class="btn btn-outline-dark w-100 btn-route" data-length="6">6 Cars (+15)</button></div>
+            </div>
+
+            <!-- Context Tools Actions -->
+            <div class="mt-2 border-top pt-2 d-flex gap-2">
+              <button class="btn btn-sm btn-outline-dark" id="btnBonus10">+10 Longest Route</button>
+              <button class="btn btn-sm btn-outline-danger ms-auto" id="btnUndo">Undo Move</button>
+            </div>
+          </div>
+        </div>
+
+        <button class="btn btn-danger btn-lg w-100 shadow-sm mt-2" id="btnTriggerEndGame">Proceed to Final Scoring</button>
+      </div>
+
+      <!-- SCREEN 2: End Game Destination Tickets Evaluation Matrix -->
+      <div id="endGameTallyArea" class="d-none">
+        <div class="card shadow-sm mb-4">
+          <div class="card-header bg-warning text-dark fw-bold">Step 2: Log & Validate Destination Tickets</div>
+          <div class="card-body">
+            <p class="text-muted small mb-3">Add tickets for each player and toggle whether they completed or failed them:</p>
+            
+            <div id="tallyTicketsContainer"></div>
+            
+            <button class="btn btn-success btn-lg w-100 mt-4" id="btnCalculateFinalScores">Generate Leaderboard 🏆</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SCREEN 3: Final Score Leaderboard Screen Panel -->
+      <div id="leaderboardArea" class="d-none text-center">
+        <h2 class="mb-3 text-secondary">Final Standings</h2>
+        <div class="list-group shadow-sm mb-4" id="leaderboardList"></div>
+        <button class="btn btn-primary btn-lg px-5" id="btnResetToNew">Start Next Match</button>
+      </div>
+
+      <!-- SCREEN 4: Uninitiated State Setup Landing Splash Area -->
+      <div id="noGameArea" class="text-center py-5">
+        <h3 class="text-muted mb-3">No Match In Progress</h3>
+        <button class="btn btn-primary btn-lg px-5" id="btnStartSetup">Setup Match</button>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Player Initialization Launcher Config Modal Sheet -->
+  <div class="modal fade" id="setupModal" data-bs-backdrop="static" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title">Select Active Colors</h5></div>
+        <div class="modal-body">
+          <form id="setupForm">
+            <div class="form-check p-3 mb-2 rounded border bg-player-red"><input class="form-check-input ms-1" type="checkbox" value="red" id="cRed" checked><label class="form-check-label fw-bold ms-3" for="cRed">Red</label></div>
+            <div class="form-check p-3 mb-2 rounded border bg-player-yellow"><input class="form-check-input ms-1" type="checkbox" value="yellow" id="cYellow" checked><label class="form-check-label fw-bold ms-3" for="cYellow">Yellow</label></div>
+            <div class="form-check p-3 mb-2 rounded border bg-player-green"><input class="form-check-input ms-1" type="checkbox" value="green" id="cGreen"><label class="form-check-label fw-bold ms-3" for="cGreen">Green</label></div>
+            <div class="form-check p-3 mb-2 rounded border bg-player-blue"><input class="form-check-input ms-1" type="checkbox" value="blue" id="cBlue"><label class="form-check-label fw-bold ms-3" for="cBlue">Blue</label></div>
+            <div class="form-check p-3 mb-2 rounded border bg-player-black"><input class="form-check-input ms-1" type="checkbox" value="black" id="cBlack" checked><label class="form-check-label fw-bold ms-3" for="cBlack">Black</label></div>
+            <div class="text-danger small d-none" id="setupError">Select at least 1 color option.</div>
+          </form>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-primary w-100" id="btnConfirmSetup">Begin Scoring</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- End Game Alert Modal Window -->
+  <div class="modal fade" id="finalRoundModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border border-danger border-3">
+        <div class="modal-header bg-danger text-white">
+          <h5 class="modal-title">🚨 Final Round Triggered!</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body text-center py-4">
+          <h4 class="mb-3"><span id="alertPlayerName" class="text-capitalize fw-bold">Player</span> has triggered the end of the game!</h4>
+          <p class="text-muted m-0 fs-5">They have <strong id="alertTrainsCount" class="text-danger">0</strong> trains left.</p>
+          <hr>
+          <p class="fw-bold m-0 text-secondary">Every player (including them) gets exactly ONE final turn.</p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-danger w-100" data-bs-dismiss="modal">Acknowledge & Continue</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- Past Matches History Sidebar -->
+<div class="offcanvas offcanvas-start bg-dark text-light" tabindex="-1" id="historySidebar" aria-labelledby="historySidebarLabel">
+<div class="offcanvas-header border-bottom border-secondary">
+    <h5 class="offcanvas-title fw-bold" id="historySidebarLabel">📜 Past Match Records</h5>
+    <button type="button" class="btn-close btn-close-white text-reset" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+</div>
+<div class="offcanvas-body p-3" id="historySidebarBody">
+    <!-- Past matches will be loaded here dynamically by JavaScript -->
+</div>
+</div>
+
+
+  <!-- Bootstrap Dependencies -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+  <!-- Isolated Application Logic Module Call -->
+  <script type="module" src="app.js"></script>
+</body>
+</html>
